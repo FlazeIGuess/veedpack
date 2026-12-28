@@ -1,0 +1,17 @@
+What belongs to whom
+
+- Everything in this repository is under the MIT License (file LICENSE).
+
+- The letters in src/ui/assets.c are drawn from the font Aileron by Sora Sagano,
+  which its author has placed in the public domain (CC0 1.0).
+
+- The original firmware of the camera belongs to its manufacturer. None of its code,
+  pictures, texts or sounds is in this repository, and no licence in here gives rights
+  to it. Numbers that the hardware needs, for example the start values of the image
+  sensor and the screen, are the same as in the original: see docs/hardware/README.md.
+
+This project has no connection to the manufacturer of the camera, to Vision Products,
+Action or Generalplus, or to any other seller. All names belong to their owners and are
+only used to say which product is meant.
+
+There is no warranty and, as far as the law allows, no liability: see DISCLAIMER.md.
