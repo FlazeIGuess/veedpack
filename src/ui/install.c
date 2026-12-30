@@ -49,7 +49,7 @@ static void describe(struct found *o, const char *name)
     else fmt(o->hint, sizeof o->hint, "Another firmware, %u.%u MB.", i->bytes >> 20, (i->bytes & 0xFFFFF) * 10 >> 20);
 }
 
-static u32 search(struct found *out)                        /* firmware files in the main folder of the card */
+static u32 search(struct found *out, u32 which)             /* firmware files in the main folder of the card */
 {
     struct folder *d;
     struct entry *e = mem_alloc(sizeof *e);
@@ -61,7 +61,7 @@ static u32 search(struct found *out)                        /* firmware files in
         if (e->folder || strlen(e->name) > 70 || !is_image_name(e->name)) continue;
         fmt(o->path, sizeof o->path, "C:/%s", e->name);
         if (file_open(&f, o->path, FILE_READ) < 0) continue;
-        if (image_look(f, &o->image) == 0) { describe(o, e->name); n++; }
+        if (image_look(f, &o->image) == 0 && which & (o->image.kind == IMAGE_FOREIGN ? OTHER_FILES : VEEDPACK_FILES)) { describe(o, e->name); n++; }
         file_close(f);
     }
     folder_close(d);
@@ -76,17 +76,21 @@ static bool saved;                                          /* since the start: 
 static bool save(void)
 {
     char path[40], s[40];
-    const char *name = chip_look() == CHIP_FOREIGN ? "original-firmware" : "chip-backup";
+    bool foreign = chip_look() == CHIP_FOREIGN, there = false;
+    const char *name = foreign ? "original-firmware" : "chip-backup";
     struct drive_info card;
     struct entry *e = mem_alloc(sizeof *e);
     u32 n = 1;
     int r = e ? 0 : E_NO_MEMORY;
     fmt(path, sizeof path, "C:/%s.bin", name);              /* never in the place of another copy: it could be the only one of the original */
-    while (r >= 0 && (r = file_info(path, e)) == 0) fmt(path, sizeof path, "C:/%s-%u.bin", name, ++n);
+    while (r >= 0 && (r = file_info(path, e)) == 0) {
+        if (foreign && e->size == FLASH_SIZE && chip_compare(path, working) == 0) { there = true; break; }                /* once is enough */
+        fmt(path, sizeof path, "C:/%s-%u.bin", name, ++n);
+    }
     mem_free(e);
     if (r == E_NOT_THERE) r = drive_get_info(DRIVE_CARD, &card);
-    if (r >= 0 && card.free_kb < FLASH_SIZE >> 10) r = E_FULL;
-    if (r >= 0) r = chip_save(path, working);
+    if (r >= 0 && !there && card.free_kb < FLASH_SIZE >> 10) r = E_FULL;
+    if (r >= 0 && !there) r = chip_save(path, working);
     if (r >= 0) r = drive_sync(DRIVE_CARD);
     fmt(s, sizeof s, r < 0 ? "Error %d. Try another card." : "%s", r < 0 ? (u32)r : (u32)(path + 3));
     if (r == E_FULL) note("The card is full", "The copy needs 8 MB.", "");
@@ -101,18 +105,11 @@ void backup_page(void)
     if (ask("Save the chip?", "Writes a copy of the whole chip", "to the card (8 MB).", "Save") == 1) save();
 }
 
-/* The old firmware belongs to its maker, so nobody else may hand it out. Who has no copy of his own can never go back. */
-static bool may_be_lost(void)
+/* The old firmware belongs to its maker, so nobody else may hand it out. Who has no copy of his own can never go back: nothing is installed before there is one. */
+static bool way_back(void)
 {
-    static const struct line l[] = {
-        { "Save it to the card", "8 MB. It is the only way back." },
-        { "Go on without a copy", "Then it is lost for ever." },
-        { "Cancel", 0 },
-    };
-    u32 place = 0, i;
     if (saved || chip_look() != CHIP_FOREIGN) return true;
-    i = list("The old firmware", l, COUNT(l), &place);
-    return i == 0 ? save() : i == 1;
+    return ask("Save the old one first", "This copy (8 MB) is the only way", "back. Nothing is installed without it.", "Save") == 1 && save();
 }
 
 /* ---------------------------------------------------------------- installing */
@@ -143,7 +140,7 @@ static int install(struct found *a)
     bool first = chip_look() != CHIP_VEEDPACK, own = a->image.kind == IMAGE_VEEDPACK, all = first || !own;
     struct file *f;
     int r;
-    if (!may_be_lost()) return 1;
+    if (!way_back()) return 1;
     if (ask(question[a->image.kind], a->title, all ? "Everything in the camera is erased." : "The version before stays as a reserve.", all && !first ? "Replace" : "Install") != 1) return 1;
     if (power_charger() == 0 && battery_level() < 2) { note("Battery too low", "Connect the camera to a", "charger and try again."); return 1; }
     if ((r = file_open(&f, a->path, FILE_READ)) < 0) return r;
@@ -163,14 +160,15 @@ static void failed(int r)
     note("It did not work", s, works ? "The camera still starts." : "Do not switch off, try again.");
 }
 
-void install_page(void)                                     /* restarts the camera after an installation */
+void install_page(u32 which)                                /* restarts the camera after an installation */
 {
     struct found *a = mem_alloc(FILES * sizeof *a);
     struct line l[FILES];
-    u32 n = a ? search(a) : 0, i, place = 0;
+    u32 n = a ? search(a, which) : 0, i, place = 0;
     for (i = 0; i < n; i++) l[i] = (struct line){ a[i].title, a[i].hint };
-    if (!n) note("No firmware found", "Copy the .bin file into the", "main folder of the memory card.");
-    while (n && (i = list("Install", l, n, &place)) < n) {
+    if (!n && which == OTHER_FILES) note("No copy found", "original-firmware.bin has to be in", "the main folder of the memory card.");
+    else if (!n) note("No firmware found", "Copy the .bin file into the", "main folder of the memory card.");
+    while (n && (i = list(which == OTHER_FILES ? "Back to" : "Install", l, n, &place)) < n) {
         int r = install(a + i);
         if (r == 1) continue;
         if (r < 0) { failed(r); continue; }

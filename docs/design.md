@@ -6,7 +6,7 @@ those pages only, without looking at the manufacturer's program; everything abov
 
 ## Goals
 
-1. **Easy to install:** one ready-made file on a memory card. Nobody has to open the camera or read out a chip.
+1. **Nothing is lost:** the original firmware is saved and the copy is checked before VeedPack is installed. Who does not want that has to say so.
 2. **Cannot be bricked by an update:** an update never touches the part that is running or the part that can repair.
 3. **The way back is always open:** any other firmware for this camera, also a copy of the original one, can be written from the card. Nothing of ours stays in the chip.
 4. **Honest pictures:** a photo or a film never has more dots than the sensor has given, and the camera shows how many that are.
@@ -51,15 +51,15 @@ USB while the original is still in the chip, or when the original has just been 
   After three failed starts recovery uses the other slot, after six it shows its menu.
 - **A recovery that does not get through:** it counts its own starts in a spare register of the always-on part, before anything else that could fail. At the sixth start in a row that has led
   neither to the system nor to the menu it only starts the rescue mode of the chip, and a computer can help.
-- **Save the chip:** all 8 MB into a file on the card, which is then compared with the chip. A copy never replaces an older one. If the firmware in the chip is not ours, the camera offers this before it installs
-  anything.
+- **Save the chip:** all 8 MB into a file on the card, which is then compared with the chip. A copy never replaces an older one. If the firmware in the chip is not ours, the camera installs
+  nothing before there is a copy of it on the card.
 - **Replace everything** (the saved original, any other firmware, or VeedPack over another firmware): the camera checks the header, asks, writes everything from 0x20000 on and compares it.
   Only then the first 128 KB are replaced, the first 4 KB last. What the file does not contain is empty afterwards (0xFF): the chip is the file and nothing else. For about two seconds a power failure would leave
   the chip without a valid start; then the boot ROM waits on USB, see [hardware/boot-rom.md](hardware/boot-rom.md). After another firmware has been put back, the clock is "never set" again, our notes in the always-on part
   and in the RAM are cleared, and the camera switches off.
 
 The file for the first installation is an image that starts at offset 0. It consists of complete blocks of 4 KB, because the update function of the original firmware works in such blocks. The update function of the original firmware can write it, but it erases the whole chip first. Therefore a copy of the original can only be
-made before that: [install.md](install.md).
+made before that, and `tools/card.py` makes the file for the card only if it has seen a good one: [install.md](install.md).
 
 ## RAM (8 MB)
 

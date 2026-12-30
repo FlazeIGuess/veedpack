@@ -35,7 +35,7 @@ Not planned: the games and the colour filters of the original.
 **Only real pictures.** The original offers photos with up to "48M", but it only enlarges them: the image sensor has 1280 × 720 dots. VeedPack saves every photo and video in the size it really has, and shows this size on the screen:
 960 × 720 or 1280 × 720 dots, 320 × 240 with an effect. With zoom it saves only the dots that are really there.
 
-**A way back, if you make a copy first.** The original firmware may not be given away by us, so save your own before the first installation: [docs/install.md](docs/install.md). With this copy the camera becomes exactly what it was.
+**First the original is saved, then VeedPack is installed.** We may not give the original firmware away, so our tools save yours and do not install anything before the copy has been checked. *Settings → Back to the original* puts it back, and the camera becomes exactly what it was. For this the camera has to be opened once: [docs/install.md](docs/install.md).
 
 ## Which camera?
 

@@ -34,7 +34,7 @@ rest is still valid.
 
 - **A dead camera.** The first installation is done by the update program of the *original* firmware. It erases the whole chip and asks nobody. If the battery runs empty, the card is
   pulled out or the file is wrong at that moment, the camera may not start any more.
-- **No way back without your own copy.** We do not have the original firmware and must not give it to you. You can only put it back if you have read it out of your own camera before.
+- **No way back without your own copy.** We do not have the original firmware and must not give it to you. You can only put it back if it has been read out of your own camera before.
 - **It is a beta version.** Things are missing, and things do not work yet. The [README](README.md#what-works) says what has been tested.
 - **Something else inside.** A camera with the same name, the same model number or the same processor may have another board or another firmware.
 - **Opening the camera** will most likely end its warranty. Tools and clips can break something or cause a short circuit. A damaged battery can catch fire.

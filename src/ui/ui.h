@@ -67,6 +67,7 @@ void alarm_page(void);
 void alarm_plan(void);                                      /* tells the clock when to ring next; after every start and when the time has been changed */
 bool alarm_ring(void);                                      /* false = nobody has heard it */
 bool with_card(void);                                       /* true = there is a card that can be used; if not, it has told the user why */
-void install_page(void);                                    /* firmware from the card; restarts the camera when something has been installed */
+enum { VEEDPACK_FILES = 1, OTHER_FILES = 2 };
+void install_page(u32 which);                               /* firmware from the card; restarts the camera when something has been installed */
 void backup_page(void);                                     /* the whole flash chip into a file */
 #endif

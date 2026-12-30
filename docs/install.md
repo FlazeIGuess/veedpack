@@ -6,59 +6,60 @@
 
 **There is no file to install yet.** This page describes how it will work. Everything on it has been tried in the model of the camera; it is corrected after the first installation on a real one.
 
-There will be two files with the same content. `xno_upgrade.bin` is only for the [first installation from the memory card](#first-installation-from-the-memory-card), because the original looks for exactly this name.
-`veedpack-VERSION.bin` is for everything else.
+There will be one file, `veedpack-VERSION.bin`. It is for the first installation, for every update and for repairs.
 
-## First of all: do you want a way back?
+## First of all: the way back
 
-The original firmware belongs to its manufacturer. We do not have the right to give it to you, so **you can only go back to it if you have your own copy.** Make it before the first installation. There is no
-second chance: the original has no function that saves it, and its update function **erases the whole chip before it writes the first byte of the new firmware.**
+**The original is saved first, then VeedPack is installed.** The original firmware belongs to its manufacturer. We do not have the right to give it to you, so you can only go back to it with your own copy. There is no
+second chance: the original has no function that saves it, and its update function **erases the whole chip before it writes the first byte of the new firmware.** So our tools and the camera do not install VeedPack
+over another firmware before there is a copy of it:
 
-So the way of the first installation decides:
-
-| | From the memory card | Over USB |
+| | Over USB | From the memory card |
 |---|---|---|
-| Copy of the original | **impossible.** When VeedPack runs for the first time, the original is already gone | **is made without asking,** before anything is changed |
-| Way back to the original | only if you have read out the chip with a programmer before | yes |
-| What you need | a memory card | the opened camera, a USB cable, a PC with Python, a memory card |
-| How hard is it? | easy | for people who know what they do |
+| Who saves the original? | our tool on the PC, and then the recovery on the memory card. Both compare their copy with the chip | you, with a programmer. `tools/card.py` checks this copy and makes the installation file only if it is good |
+| What you need | the opened camera, a USB cable, a PC with Python, a memory card | the opened camera, a programmer with a clip, a PC with Python, a memory card |
+| Where the copy is afterwards | on the PC and on the memory card | on the PC and on the memory card |
+| Way back | *Settings → Back to the original* | the same |
 
-If you do not need the original any more, take the memory card. Nothing has to be opened.
+**With a camera that has never been opened there is no way to save the original.** It gives nothing away by itself, and the chip only listens on USB if the flash chip does not answer while it starts. This is needed
+once; after that everything works from the memory card. Who does not want a way back does not have to open anything: [without a copy](#without-a-copy).
 
-### The copy with a programmer
-
-Open the camera and read out the flash chip (P25D64SH, 8 MB, **3.3 V**). Read it twice and compare: a clip that does not sit well gives a copy that looks fine and is not. Then ask our tool what it thinks of it:
-
-```
-python tools/pack.py original.bin
-```
-
-"another firmware, not VeedPack, a copy of the whole chip" is the right answer. Keep two copies in different places, and do not publish them.
+Keep two copies in different places, and do not publish them.
 
 ## First installation from the memory card
 
-The update function of the original firmware does it. It starts **without asking**, as soon as it finds the file.
+1. Open the camera and read out the flash chip (P25D64SH, 8 MB, **3.3 V**) **twice**: a clip that does not sit well gives a copy that looks fine and is not.
+2. Format a memory card in the camera, put it into the PC and prepare it, here with the drive letter E:
 
-1. Charge the camera completely. The installation takes some minutes, and the power must not fail in that time.
-2. Format a memory card in the camera.
-3. Copy the file `xno_upgrade.bin` to the top folder of the card. It must keep this name, so do not put it there before you mean it. Use "safely remove".
-4. Put the card into the camera and switch it on. Wait. **Do not switch off, do not pull out the card.**
+   ```
+   python tools/card.py veedpack-VERSION.bin copy1.bin copy2.bin E:
+   ```
+
+   The tool checks the copies. It knows the firmware `U80-H92-H63P-3030A-260730` and sees if a single bit of its program or its pictures is wrong. Then it puts `original-firmware.bin` onto the card, compares it, and at last
+   `xno_upgrade.bin`: the original firmware looks for exactly this name.
+3. Charge the camera completely. The installation takes some minutes, and the power must not fail in that time.
+4. Use "safely remove", put the card into the camera and switch it on. The update function of the original starts **without asking.** Wait. **Do not switch off, do not pull out the card.**
 5. The camera switches itself off at the end. Switch it on again.
 
-Photos in the internal memory of the camera are lost. Files on the card stay.
+Photos in the internal memory of the camera are in your copy, but not in VeedPack. Files on the card stay.
 
-## First installation over USB, with a copy of the original
+### Without a copy
+
+`python tools/card.py veedpack-VERSION.bin --without-copy E:` makes the installation file without looking at a copy. Then the original is **lost for ever.** Go on with step 3; the camera stays closed.
+
+## First installation over USB
 
 > [!WARNING]
 > **Step 2 has not been tried on a real camera yet.** That the chip waits on USB when the flash chip does not answer follows from how its boot ROM works: [hardware/boot-rom.md](hardware/boot-rom.md). A wrong
 > connection on the board can destroy the camera. Everything after step 2 has been tried in the model with a real copy of the original.
 
-1. Copy `veedpack-VERSION.bin` to a memory card with at least 16 MB of free space, and put it into the camera. **Not `xno_upgrade.bin`:** the original would install that at the next start and erase itself.
+1. Copy `veedpack-VERSION.bin` to a memory card with at least 16 MB of free space, and put it into the camera. Do not rename it to `xno_upgrade.bin`: the original would install that at the next start and erase itself.
 2. Start the camera in such a way that the flash chip does not answer. The PC then finds a device `1B3F:8006`, and the screen stays dark. Now the chip has to answer again, so let the pin go. The camera stays in this mode
    as long as it is connected to the PC.
 3. `python tools/rescue.py veedpack-VERSION.bin` on the PC, with the same file as on the card. The tool asks the flash chip for its number and tells you if it does not answer yet. It sees that another firmware is in the chip,
    reads it out twice, compares, and saves it to `original-firmware.bin`. Only then it starts the recovery of VeedPack in the memory of the camera. Up to here nothing in the camera has changed.
-4. The camera says "Another firmware is in the chip." Choose *Install from card*. It offers to save the old firmware to the card, too: take that, it costs less than a minute and is compared with the chip.
+4. The camera says "Another firmware is in the chip." Choose *Install from card* and the version. It says "Save the old one first": *Save* takes less than a minute, and the copy is compared with the chip. Nothing is
+   installed without it. If the card already has a copy that is exactly the same, the camera takes that one.
 5. *Install*. The camera starts VeedPack at the end.
 
 `python tools/rescue.py --save COPY.bin` reads out the chip and does nothing else. This has been done on a real camera, in a rescue mode that a program had started: 26 seconds, and the file was right byte for byte.
@@ -88,9 +89,9 @@ writes over an older copy.
 
 ## Back to the original, or to any other firmware
 
-1. Copy your own copy of the chip (exactly 8 MB, for example `original-firmware.bin`) to the card, if it is not there already.
+1. Put in the memory card with `original-firmware.bin`. It is there since the first installation. If not, copy it to the main folder of a card.
 2. Connect a charger.
-3. *Settings → Update*, or *Install from card* in the recovery menu. Choose the file, *Replace*.
+3. *Settings → Back to the original*. Choose the file, *Replace*. If VeedPack does not start any more, *Install from card* in the recovery menu does the same.
 4. At the end the camera says "The chip is exactly this file now." and switches off.
 
 **What is left of VeedPack? Nothing in the camera.** All 8 MB are the bytes of your copy, checked by reading them back: with it also the photos and the settings that were in the camera when the copy was made. VeedPack writes

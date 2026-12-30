@@ -102,6 +102,7 @@ lines.
 | `src/system.ld`, `src/loader.ld` | what lies where in the memory: [tools.md](tools.md#where-everything-lies) |
 | `sdk/`, `programs/` | for programs from the card: [card-programs.md](card-programs.md) |
 | `tools/pack.py` | recovery and system become one file for the flash chip |
+| `tools/card.py` | prepares a memory card for the first installation, if there is a good copy of the original |
 | `tools/program.py` | makes a program for the card |
 | `tools/ram.py`, `tools/rescue.py` | run a program out of the RAM; help when nothing starts any more. Both over USB: [on-the-camera.md](on-the-camera.md) |
 | `tools/make_assets.py` | letters and symbols: [below](#letters-and-symbols) |

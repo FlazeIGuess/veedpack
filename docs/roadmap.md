@@ -53,7 +53,7 @@ Nothing is written to the flash chip before step 1 and 2 have run in RAM and the
 | Update that cannot break the camera | no | two slots, checked, power may fail at any moment | 2 | model |
 | Copy of the whole chip onto the card | no | yes, compared with the chip | 2 | model |
 | Copy of the whole chip to a PC | no | yes, in 26 seconds, compared with the chip | 2 | camera |
-| Way back to any other firmware | no | yes, from the card: afterwards the chip is exactly the file. The original has to be [saved before](install.md#first-of-all-do-you-want-a-way-back) | 2 | model |
+| Way back to any other firmware | no | yes, from the card: afterwards the chip is exactly the file. The original has to be [saved before](install.md#first-of-all-the-way-back) | 2 | model |
 | Rescue over USB when nothing starts any more | no | yes, without opening the camera | 2 | model |
 | Programs from the memory card | no | yes | 6 | camera |
 | Live values: threads, memory, battery | no | yes | 1 | camera |
@@ -64,7 +64,7 @@ Nothing is written to the flash chip before step 1 and 2 have run in RAM and the
 - An own number for USB. Now the camera uses a test number of [pid.codes](https://pid.codes/1209/0001/). It is not unique, so two devices could get into each other's way,
   and it may not be used in a firmware that is given to others.
 - Colours in daylight: until now they were only set under lamp light.
-- The way into the rescue mode of an opened camera whose original is still there: [install.md](install.md#first-installation-over-usb-with-a-copy-of-the-original).
+- The way into the rescue mode of an opened camera whose original is still there: [install.md](install.md#first-installation-over-usb).
 
 ## Not known yet
 

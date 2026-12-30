@@ -39,4 +39,5 @@ typedef void (*progress)(const char *what, u32 done, u32 all);
 int image_install(struct file *f, const struct image_file *i, progress p);          /* our own firmware into the free slot, the running one stays untouched. The recovery only if it is too old */
 int image_replace_all(struct file *f, const struct image_file *i, progress p);      /* the chip is exactly the file afterwards, and the rest is empty */
 int chip_save(const char *path, progress p);                /* the whole chip into a file of 8 MB, and compares it */
+int chip_compare(const char *path, progress p);             /* 0 = this file is an exact copy of the chip */
 #endif

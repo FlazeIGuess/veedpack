@@ -36,7 +36,8 @@ static void set_clock(void)
 
 /* ---------------------------------------------------------------- things to do */
 
-static void update(void) { if (with_card()) install_page(); }
+static void update(void) { if (with_card()) install_page(VEEDPACK_FILES); }
+static void go_back(void) { if (with_card()) install_page(OTHER_FILES); }
 static void save_chip(void) { if (with_card()) backup_page(); }
 
 static void format(void)
@@ -79,8 +80,9 @@ static const struct item { const char *name, *hint; void (*run)(void); u8 *value
     { "Switch off", "When nobody touches the camera.", 0, &settings.off_after, off, COUNT(off) },
     { "Format card", "Deletes everything on the card.", format, 0, 0, 0 },
     { "Defaults", "Puts all settings back.", defaults, 0, 0, 0 },
-    { "Update", "Installs firmware from the card.", update, 0, 0, 0 },
+    { "Update", "Installs a version from the card.", update, 0, 0, 0 },
     { "Save the chip", "Copies the whole chip to the card.", save_chip, 0, 0, 0 },
+    { "Back to the original", "Installs your copy from the card.", go_back, 0, 0, 0 },
     { "Restart", 0, restart, 0, 0, 0 },
     { "About VeedPack", "Version, keys, live values.", about, 0, 0, 0 },
 };

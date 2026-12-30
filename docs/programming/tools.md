@@ -23,13 +23,13 @@ In the main folder of the project:
 
 ```
 > python make.py
-build/system.bin: 248624 bytes, 299264 in RAM
-build/recovery.bin: 89636 bytes, 106336 in RAM
+build/system.bin: 249144 bytes, 299776 in RAM
+build/recovery.bin: 90044 bytes, 106720 in RAM
 build/loader.bin: 1900 bytes
-build/veedpack-0.1.0-beta.bin = build/xno_upgrade.bin: 385024 bytes
-    boot header: 89664 bytes from 200 to 20000000, start at 0
-    recovery: VeedPack 0.1.0-beta, 89664 bytes, number 1, undamaged
-    system: VeedPack 0.1.0-beta, 248624 bytes, number 1, undamaged
+build/veedpack-0.1.0-beta.bin: 385024 bytes
+    boot header: 90048 bytes from 200 to 20000000, start at 0
+    recovery: VeedPack 0.1.0-beta, 90048 bytes, number 1, undamaged
+    system: VeedPack 0.1.0-beta, 249144 bytes, number 1, undamaged
 ```
 
 | | |
@@ -38,7 +38,8 @@ build/veedpack-0.1.0-beta.bin = build/xno_upgrade.bin: 385024 bytes
 | `recovery` | the first program of the flash chip: checks the system and starts it, installs, repairs |
 | `loader` | a small program that starts other programs in the RAM of the camera, see [on-the-camera.md](on-the-camera.md) |
 | `veedpack-VERSION.bin` | recovery and system together, as they belong into the flash chip: the file that is [installed](../install.md). `tools/pack.py FILE` tells what is in such a file |
-| `xno_upgrade.bin` | the same bytes. The original firmware installs only a file with this name, **and does it without asking**, so keep it away from the memory card |
+
+The original firmware installs only a file with the name `xno_upgrade.bin`, **and does it without asking.** It has the same bytes as `veedpack-VERSION.bin`. `tools/card.py` puts it onto a memory card, together with a copy of the original.
 
 And an example, which is built and then runs in the model:
 

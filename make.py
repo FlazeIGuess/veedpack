@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Builds VeedPack.
 
-    python make.py          build/NAME.bin, .elf and .map for every program in PROGRAMS, and build/veedpack-VERSION.bin, the file for the camera.
-                            build/xno_upgrade.bin is the same once more: the original firmware installs only a file with this name
+    python make.py          build/NAME.bin, .elf and .map for every program in PROGRAMS, and build/veedpack-VERSION.bin, the file for the camera
     python make.py test     builds everything and runs all tests; they need the package unicorn. VP_JOBS = number of processes, usually 4
 
 Besides Python only clang, ld.lld and llvm-objcopy are needed. They are searched in the folder VEEDPACK_CLANG, in PATH and in the
@@ -69,10 +68,9 @@ def firmware():
     parts = []
     for name in "recovery", "system":
         with open(os.path.join(ROOT, "build", name + ".bin"), "rb") as f: parts.append(f.read())
-    image = pack.pack(*parts, VERSION); names = ["build/veedpack-%s.bin" % VERSION, "build/xno_upgrade.bin"]
-    for name in names:
-        with open(os.path.join(ROOT, name), "wb") as f: f.write(image)
-    lines, good = pack.look(image); print("%s: %d bytes\n    %s" % (" = ".join(names), len(image), "\n    ".join(lines)))
+    image = pack.pack(*parts, VERSION); name = "build/veedpack-%s.bin" % VERSION
+    with open(os.path.join(ROOT, name), "wb") as f: f.write(image)
+    lines, good = pack.look(image); print("%s: %d bytes\n    %s" % (name, len(image), "\n    ".join(lines)))
     if not good: sys.exit(1)
 
 

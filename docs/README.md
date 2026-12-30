@@ -16,7 +16,7 @@ Start here. Choose what you want to do; the pages stand in the order in which it
 |---|---|---|
 | 1 | [DISCLAIMER](../DISCLAIMER.md) | what can go wrong, and who is responsible for it: you |
 | 2 | [Which camera?](../README.md#which-camera) | it fits only one model |
-| 3 | [Do you want a way back?](install.md#first-of-all-do-you-want-a-way-back) | has to be decided **before** the first installation |
+| 3 | [The way back](install.md#first-of-all-the-way-back) | the original is saved **before** the first installation |
 | 4 | [Installing, updating, going back](install.md) | step by step |
 | 5 | [When nothing starts any more](install.md#nothing-starts-any-more-help-from-a-pc) | help over the USB cable |
 

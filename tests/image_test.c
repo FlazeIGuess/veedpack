@@ -14,6 +14,7 @@ __attribute__((used)) void run(void)
     if (job == 1 && !look) r = image_install(&file, &i, shown);
     if (job == 2 && !look) r = image_replace_all(&file, &i, shown);
     if (job == 3) r = chip_save("C:/chip.bin", shown);
+    if (job == 5) r = chip_compare("C:/chip.bin", shown);
     if (job == 4) { slot = slot_newest(&h); r = slot ? (int)h.number : 0; }
     HOST(32) = (u32)r; HOST(36) = (u32)look; HOST(40) = job == 4 ? slot : i.kind; HOST(44) = used | places << 8; HOST(48) = last_done; HOST(52) = chip_look();
     HOST(12) = DONE;

@@ -217,7 +217,7 @@ This file would begin at offset 0 of the flash chip. `python examples/run.py bar
 1. Let it run out of the RAM first, on the camera, many times.
 2. **Build in a way back.** The boot ROM only waits for a PC if the header is missing. With a good header and a broken program behind it, the camera starts the broken program for ever, and somebody has to open it. So the first thing in your
    firmware should be: a certain key is down → start the [rescue mode](../hardware/boot-rom.md#ways-into-it), before anything else that could fail. `src/drivers/rescue.c` does it, `src/recovery/` is a whole small program for this purpose.
-3. Save the content of the chip before: [install.md](../install.md#first-of-all-do-you-want-a-way-back).
+3. Save the content of the chip before: [install.md](../install.md#first-of-all-the-way-back).
 
 ## What is still missing
 

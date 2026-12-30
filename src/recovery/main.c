@@ -84,7 +84,7 @@ static void menu(const char *why)
         if (leave == LEAVE_OFF || i == 4) { light_set(false); power_off(); }
         leave = STAY;                                       /* there is no camera and no home screen here */
         if (i == 0) { start_system(false); note("No VeedPack found", "Install it from a", "memory card."); }
-        if (i == 1 && with_card()) install_page();
+        if (i == 1 && with_card()) install_page(VEEDPACK_FILES | OTHER_FILES);
         if (i == 2 && with_card()) backup_page();
         if (i == 3) usb_help();
     }

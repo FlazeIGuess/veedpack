@@ -11,6 +11,7 @@ the camera ("Install from card"). If another firmware is still in the chip, for 
 It works while the boot ROM of the chip waits on USB: when the flash chip contains no valid program, or when "Help from a PC" was chosen in the recovery menu.
 Windows, or Linux as root. How the ROM is spoken to: docs/hardware/boot-rom.md"""
 import glob, hashlib, os, random, struct, sys, time
+import pack
 
 BLOCK, WINDOW, ROM_MAGIC, CHIP, FLASH = 512, 0x30000000, 0x49495053, 0x800000, 0xC0010000
 START_CAUSE, LOADER_WAS_IT = 0xF840001C, 0x800000                               # why the camera has started; this bit = a program has started the rescue mode (src/drivers/rescue.c)
@@ -177,16 +178,16 @@ def read_chip(camera):
     return copies[0]
 
 
-def save(chip, path=None):
+def save(chip, path=None, folder=""):
     """into this file, or into original-firmware.bin, but never in the place of another copy"""
-    names = [path] if path else ["original-firmware.bin"] + ["original-firmware-%d.bin" % i for i in range(2, 100)]
+    names = [path] if path else [os.path.join(folder, "original-firmware%s.bin" % i) for i in ["", *("-%d" % i for i in range(2, 100))]]
     for name in names:
         if os.path.exists(name):
             with open(name, "rb") as f: same = f.read() == chip
             if same: break
             if path: sys.exit("%s exists already and contains something else. Nothing has been changed." % name)
             continue
-        with open(name, "wb") as f: f.write(chip)
+        with open(name, "wb") as f: f.write(chip); f.flush(); os.fsync(f.fileno())
         with open(name, "rb") as f: same = f.read() == chip
         if not same: sys.exit("The file could not be written correctly.")
         break
@@ -220,7 +221,8 @@ def main():
         if not starts(chip): print("Attention: there is no firmware in it that would start.")
         return save(chip, sys.argv[2])
     if starts(first) and not is_veedpack(first):
-        print("Another firmware is in the camera. It is saved first."); save(read_chip(camera))
+        print("Another firmware is in the camera. It is saved first."); chip = read_chip(camera); save(chip); name = pack.original(chip)
+        print("It is the original firmware %s, complete and undamaged." % name if name else "This tool does not know this firmware. It has been read twice, and both times it was the same.")
         print("Keep this file, it is the only way back. It belongs to the maker of the camera: do not give it to others.")
     if not camera.memory_ready(): sys.exit("The memory of the camera does not answer.")
     camera.write(address, program)

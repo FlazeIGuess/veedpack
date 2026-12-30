@@ -242,10 +242,35 @@ int image_replace_all(struct file *f, const struct image_file *i, progress p)
 
 /* ---------------------------------------------------------------- a copy of everything */
 
+static int compare(struct file *f, u8 *buffer, progress p)  /* buffer: two pieces */
+{
+    u8 *back = buffer + PIECE;
+    u32 at;
+    int r = file_size(f) == FLASH_SIZE ? 0 : E_HARDWARE;
+    for (at = 0; at < FLASH_SIZE && r >= 0; at += PIECE) {
+        p("Comparing", at, FLASH_SIZE);
+        if ((r = flash_read(at, buffer, PIECE)) >= 0 && (r = read_all(f, at, back, PIECE)) >= 0 && memcmp(buffer, back, PIECE)) r = E_HARDWARE;
+    }
+    return r;
+}
+
+int chip_compare(const char *path, progress p)
+{
+    struct file *f;
+    u8 *buffer = mem_alloc(2 * PIECE);
+    int r = buffer ? file_open(&f, path, FILE_READ) : E_NO_MEMORY;
+    if (r >= 0) {
+        r = compare(f, buffer, p);
+        file_close(f);
+    }
+    mem_free(buffer);
+    return r;
+}
+
 int chip_save(const char *path, progress p)
 {
     struct file *f;
-    u8 *buffer = mem_alloc(2 * PIECE), *back = buffer + PIECE;
+    u8 *buffer = mem_alloc(2 * PIECE);
     u32 at;
     int r = buffer ? file_open(&f, path, FILE_READ | FILE_WRITE | FILE_CREATE | FILE_EMPTY) : E_NO_MEMORY, c;
     if (r < 0) { mem_free(buffer); return r; }
@@ -254,10 +279,7 @@ int chip_save(const char *path, progress p)
         p("Saving", at, FLASH_SIZE);
         if ((r = flash_read(at, buffer, PIECE)) >= 0) r = file_write(f, buffer, PIECE);
     }
-    for (at = 0; at < FLASH_SIZE && r >= 0; at += PIECE) {  /* a copy with a mistake is worse than none: nobody would notice it before it is needed */
-        p("Comparing", at, FLASH_SIZE);
-        if ((r = flash_read(at, buffer, PIECE)) >= 0 && (r = read_all(f, at, back, PIECE)) >= 0 && memcmp(buffer, back, PIECE)) r = E_HARDWARE;
-    }
+    if (r >= 0) r = compare(f, buffer, p);                  /* a copy with a mistake is worse than none: nobody would notice it before it is needed */
     c = file_close(f);
     if (r >= 0) r = c;
     if (r < 0) file_remove(path);

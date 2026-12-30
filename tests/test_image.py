@@ -16,7 +16,7 @@ class Host(Block):
 
     def step(self, at, data): self.log.append((at, data)); self.chip[at:at + len(data)] = data
 
-    def read(self, o): return {16: self.answer & 0xFFFFFFFF, 20: len(self.file or b"")}.get(o, self.r.get(o, 0))
+    def read(self, o): return {16: self.answer & 0xFFFFFFFF, 20: len(self.saved or self.file or b"")}.get(o, self.r.get(o, 0))
 
     def write(self, o, v):
         self.r[o] = v
@@ -136,6 +136,7 @@ def other_part():
     long = bytearray(foreign); long[16:20] = struct.pack("<I", SIZE); h = job(2, chip, bytes(long)); assert h.look < 0; print("a program that would be longer than the chip is refused")
     chip = bytearray(rnd(SIZE)); h = job(3, chip); assert h.result == 0 and h.saved == chip and not h.log; print("copy: the file is exactly the chip")
     h = job(3, chip, forgets=0x345678); assert h.result < 0 and h.removed; print("copy: a card that does not keep it is noticed, the bad copy is removed")
+    wrong = bytearray(chip); wrong[SIZE - 1] ^= 1; results = [job(5, chip, f).result for f in (bytes(chip), bytes(wrong), bytes(chip[:-1]), b"")]; assert results[0] == 0 and all(r < 0 for r in results[1:]), results; print("copy: an older one counts only if every byte is the same")
 
 
 PARTS = {"update": update_part, "recovery": recovery_part, "other": other_part}

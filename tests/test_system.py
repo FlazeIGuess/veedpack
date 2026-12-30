@@ -1,12 +1,12 @@
 """The complete firmware in the model of the camera: it starts from the flash chip like the real one, somebody presses keys, puts in cards, and the power fails.
 
     python tests/test_system.py [PART [FOLDER]]     without a part: all of them at the same time; with a folder: pictures of what was seen go there"""
-import contextlib, io, os, random, struct, subprocess, sys, tempfile, time, traceback, types
+import contextlib, hashlib, io, os, random, struct, subprocess, sys, tempfile, time, traceback, types
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path[:0] = [HERE, os.path.join(ROOT, "tools"), ROOT]
 from machine import *
 from parts import AlwaysOn
-import fatimage, look, make, pack, rescue
+import card as card_tool, fatimage, look, make, pack, rescue
 
 FOLDER = sys.argv[2] if len(sys.argv) > 2 else None
 read = lambda name: open(os.path.join(ROOT, "build", name), "rb").read()
@@ -136,7 +136,7 @@ def foreign():
     """the way back to another firmware: nothing of ours is left"""
     other = original(); image = fatimage.make(64, {"original.bin": other, "xno_upgrade.bin": firmware()}); p = Person(firmware(), Card(bytearray(image))).switch_on(); p.expects("Camera", 6000, "BLACK")
     p.choose("Settings"); p.press("RIGHT", "OK", "RIGHT", "OK", "POWER"); p.expects("Camera", 3000); a = p.m.part(AlwaysOn).a; assert p.m.flash[0x410000] != 0xFF and a[2] == 0x15, "there should be something that has to go"
-    p.choose("Settings"); p.choose("Update"); p.choose("original.bin"); p.expects("Replace everything?"); p.choose("Replace"); p.expects("Done", 200000); assert bytes(p.m.flash) == other; assert "XNO_UPGRADE.BIN" not in fatimage.read(p.m.card.image)
+    p.choose("Settings"); p.choose("Back to the original"); p.choose("original.bin"); p.expects("Replace everything?"); p.choose("Replace"); p.expects("Done", 200000); assert bytes(p.m.flash) == other; assert "XNO_UPGRADE.BIN" not in fatimage.read(p.m.card.image)
     p.m.run(3000); p.press("OK"); p.m.run(1500); assert p.m.over == "watchdog", p.m.over; assert bytes(p.m.flash) == other, "somebody has written into it afterwards"; assert (a[2], a.get(0x50, 0), a.get(0xA8, 0)) == (0xA5, 0, 0), {hex(k): hex(v) for k, v in a.items()}
     assert not any(p.m.read(0x7FF000, 272)); p.fine(); print("way back: the chip is exactly the file, the clock counts as never set, nothing in the memory that survives a restart, %.0f s" % (p.m.ms / 1000))
 
@@ -148,6 +148,40 @@ def first():
     assert not rescue.starts(bytes(chip)), "the power fails before the last step: then the boot ROM has to wait on USB, not to start a half program"
     chip[:4096] = file[:4096]; card = Card(fatimage.make(64, {"xno_upgrade.bin": file})); p = Person(bytes(chip), card).switch_on(); p.expects("Camera", 6000, "BLACK"); p.m.run(12000); assert starts(p) == 0; now = bytes(p.m.flash); p.fine()
     assert now[:0x400000] == bytes(chip)[:0x400000], "it has installed something"; print("first installation from the card: %d blocks, starts, and leaves the file on the card alone" % len(steps))
+
+
+def prepared():
+    """tools/card.py: no installation file without a good copy of the original. Then the whole circle: installed from the card, and back with the copy that is on it"""
+    old, new = original(), firmware(); other = bytearray(old); other[0x300000] ^= 1; known = pack.ORIGINALS
+    with tempfile.TemporaryDirectory() as d:
+        def run(copies, *options, before=None):
+            """(what it says, files on the card)"""
+            folder = tempfile.mkdtemp(dir=d); target = os.path.join(folder, "card"); os.mkdir(target); names = [os.path.join(folder, "veedpack.bin")]; open(names[0], "wb").write(new); out = io.StringIO(); argv = sys.argv
+            for i, c in enumerate(copies): names.append(os.path.join(folder, "copy%d.bin" % i)); open(names[-1], "wb").write(c)
+            for n, c in (before or {}).items(): open(os.path.join(target, n), "wb").write(c)
+            sys.argv = ["card.py", *names, *options, target]
+            try:
+                with contextlib.redirect_stdout(out): card_tool.main()
+            except SystemExit as e: out.write(str(e.code))
+            finally: sys.argv = argv
+            return out.getvalue(), {n: open(os.path.join(target, n), "rb").read() for n in os.listdir(target)}
+        try:
+            pack.ORIGINALS = []
+            for copies, why in (([old], "a second time"), ([old, bytes(other)], "are different"), ([old[:-1]], "not a copy of the whole chip"), ([b"\xFF" * SIZE] * 2, "no firmware in this copy"), ([new.ljust(SIZE, b"\xFF")] * 2, "with VeedPack"), ([], "Prepares")):
+                said, files = run(copies); assert why in said and not files, (why, said, list(files))
+            said, files = run([old, old]); assert files == {"original-firmware.bin": old, "xno_upgrade.bin": new}, said
+            pack.ORIGINALS = [(0x5C9000, hashlib.sha256(old[:0x5C9000]).hexdigest(), "TEST")]
+            said, files = run([bytes(other)]); assert "a second time" in said and not files, said
+            said, files = run([old], before={"original-firmware.bin": b"another"}); assert files == {"original-firmware.bin": b"another", "original-firmware-2.bin": old, "xno_upgrade.bin": new}, said
+            said, files = run([old], before={"xno_upgrade.bin": b"another"}); assert "Delete it first" in said and len(files) == 1, said
+            said, files = run([], "--without-copy"); assert files == {"xno_upgrade.bin": new} and "no way back" in said, said
+            said, files = run([old]); assert files == {"original-firmware.bin": old, "xno_upgrade.bin": new} and "undamaged: TEST" in said, said
+        finally: pack.ORIGINALS = known
+    print("tools/card.py: refuses six kinds of bad copies, and never writes over a file")
+    p = Person(files["xno_upgrade.bin"].ljust(SIZE, b"\xFF"), Card(bytearray(fatimage.make(64, files)))).switch_on(); p.expects("Camera", 6000, "BLACK"); p.choose("Settings"); p.choose("Update"); p.expects("VeedPack " + make.VERSION); assert not p.sees("original-firmware.bin", 300)
+    p.press("POWER"); p.choose("Back to the original"); p.expects("original-firmware.bin"); assert not p.sees("VeedPack " + make.VERSION, 300); p.press("OK"); p.expects("Replace everything?"); p.choose("Replace"); p.expects("Done", 200000); assert bytes(p.m.flash) == old
+    names = fatimage.read(p.m.card.image); assert "XNO_UPGRADE.BIN" not in names and names["ORIGINAL-FIRMWARE.BIN"] == old; p.press("OK"); p.m.run(1500); assert p.m.over == "watchdog", p.m.over; assert bytes(p.m.flash) == old; p.fine()
+    p = Person(firmware(), Card(fatimage.make(64, {}))).switch_on(); p.expects("Camera", 6000, "BLACK"); p.choose("Settings"); p.choose("Back to the original"); p.expects("No copy found"); p.fine(); print("the whole circle: copy, card, installed, and back to exactly the original")
 
 
 class Rom:
@@ -188,7 +222,9 @@ def usb():
     m.flash_asleep = True; m.boot(); assert m.over == "usb"; said, saved = tool(m, new, "--save", "original-firmware.bin"); assert saved == old and "let it go" not in said; print("tools/rescue.py: wakes a chip that sleeps and saves it")
     m.boot(held=True); assert m.over == "usb"; said, saved = tool(m, new); assert saved == old and "do not give it to others" in said and "let it go" in said; print("tools/rescue.py: has saved the original first")
     p.expects("Another firmware is in the chip", 6000); assert m.light(); p.press("OK"); p.expects("Save the chip", 2000, "BLACK"); p.choose("Install from card"); p.expects("VeedPack " + make.VERSION); p.press("OK")
-    p.expects("The old firmware"); p.expects("Save it to the card", 1000, "BLACK"); p.press("OK"); p.expects("Saved", 90000); assert fatimage.read(m.card.image)["ORIGINAL-FIRMWARE.BIN"] == old and bytes(m.flash) == old; print("recovery: has saved it to the card, too, and not one byte of the chip has changed")
+    p.expects("Save the old one first"); p.choose("Cancel"); p.expects("VeedPack " + make.VERSION); assert bytes(m.flash) == old; p.press("OK"); p.expects("Save the old one first"); p.choose("Save"); p.expects("Saved", 90000); assert fatimage.read(m.card.image)["ORIGINAL-FIRMWARE.BIN"] == old and bytes(m.flash) == old; print("recovery: has saved it to the card, too, and not one byte of the chip has changed")
+    p.press("OK"); p.expects("Install VeedPack?"); p.choose("Cancel"); m.boot(held=True); tool(m, new); p.expects("Another firmware is in the chip", 6000); p.press("OK"); p.choose("Install from card"); p.choose("VeedPack " + make.VERSION); p.choose("Save"); p.expects("Saved", 90000)
+    assert not [n for n in fatimage.read(m.card.image) if "-2" in n], "the same copy twice"; print("recovery: started once more, it finds the copy on the card, compares it, and does not make a second one")
     p.press("OK"); p.expects("Install VeedPack?"); p.choose("Install"); p.expects("Done", 120000); assert bytes(m.flash) == new.ljust(SIZE, b"\xFF"); p.press("OK"); m.run(1500); assert m.over == "watchdog", m.over; p.fine()
     m.flash_asleep = True; m.boot(); assert m.over == "usb"; said, _ = tool(m, new, "--restart"); assert "restarts." in said; m.run(3000); assert m.over == "watchdog", m.over
     p.switch_on(); p.expects("Camera", 6000, "BLACK"); p.fine(); print("installed over USB: VeedPack starts from the chip, also after --restart with a chip that sleeps")
@@ -203,7 +239,7 @@ def power():
     print("power failure while installing: %d times, the camera always starts" % (n + 1))
 
 
-PARTS = {f.__name__: f for f in (pages, quick, first, update, recovery, broken, foreign, usb, power)}
+PARTS = {f.__name__: f for f in (pages, quick, first, prepared, update, recovery, broken, foreign, usb, power)}
 if __name__ == "__main__":
     if len(sys.argv) > 1: PARTS[sys.argv[1]]()
     else:
